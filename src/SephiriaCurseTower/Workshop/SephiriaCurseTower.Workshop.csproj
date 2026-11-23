@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Curse Tower 的工作坊版（遊戲官方 mod 系統）。功能程式碼和 BepInEx 版共用上一層的 .cs，
+    只換掉進入點（WorkshopMod.cs 取代 Plugin.cs）和 BepInEx 的設定、log（src/Shared/WorkshopShims.cs，和其他 mod 共用）。
+    Harmony 用遊戲附的 Sephiria_Data/Managed/0Harmony.dll。
+    編譯完複製到 <遊戲>/WorkshopLocal/sephiria-curse-tower/（本機套件不需要審核）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>SephiriaCurseTower.Workshop</AssemblyName>
+    <RootNamespace>SephiriaCurseTower</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <GameDir Condition="'$(GameDir)' == ''">D:\SteamLibrary\steamapps\common\Sephiria</GameDir>
+    <ManagedDir>$(GameDir)\Sephiria_Data\Managed</ManagedDir>
+    <PackageDir>$(GameDir)\WorkshopLocal\sephiria-curse-tower</PackageDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 共用的功能程式碼（上一層），BepInEx 進入點除外 -->
+    <Compile Include="..\*.cs" Exclude="..\Plugin.cs" />
+    <Compile Include="..\..\Shared\WorkshopShims.cs" Link="WorkshopShims.cs" />
+    <None Include="metadata.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="thumbnail.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(ManagedDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mirror">
+      <HintPath>$(ManagedDir)\Mirror.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.InputSystem">
+      <HintPath>$(ManagedDir)\Unity.InputSystem.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(ManagedDir)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.GridModule">
+      <HintPath>$(ManagedDir)\UnityEngine.GridModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TilemapModule">
+      <HintPath>$(ManagedDir)\UnityEngine.TilemapModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(ManagedDir)\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.Physics2DModule">
+      <HintPath>$(ManagedDir)\UnityEngine.Physics2DModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CopyToWorkshopLocal" AfterTargets="Build" Condition="Exists('$(GameDir)')">
+    <Copy SourceFiles="$(TargetPath);$(OutDir)metadata.json;$(OutDir)thumbnail.png" DestinationFolder="$(PackageDir)" />
+    <Message Importance="high" Text="Copied $(TargetFileName) + metadata.json + thumbnail.png to $(PackageDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,9 @@
+# 建置產物（在這個 repo 裡建置時產生，每次建置都會重新產生；不寫路徑 = 任何位置都比對）
+bin/
+obj/
+.vs/
+*.user
+.nuget/
+
+# 不公開的檔案（私人 repo 的 Ansible 本來就會排除，這裡多一層保險）
+/release-docs/curse-tower/workshop.md
