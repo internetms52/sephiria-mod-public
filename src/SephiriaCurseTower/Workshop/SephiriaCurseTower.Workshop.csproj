@@ -84,6 +84,14 @@
       <HintPath>$(ManagedDir)\UnityEngine.Physics2DModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="FMODUnity">
+      <HintPath>$(ManagedDir)\FMODUnity.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="XNode">
+      <HintPath>$(ManagedDir)\XNode.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <Target Name="CopyToWorkshopLocal" AfterTargets="Build" Condition="Exists('$(GameDir)')">

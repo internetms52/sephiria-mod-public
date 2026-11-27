@@ -43,7 +43,7 @@ namespace SephiriaCurseTower
             }
             config = new ConfigFile(options, Plugin.LogPrefix);
             config.ForceSection(Features.StatLogSection, false);
-            config.OnlyPlayerSections(TempleTower.CursePoolSection);
+            config.OnlyPlayerSections(TempleTower.CursePoolSection, TempleTower.TowerMusicSection);
             Features.BindAll(config);
             config.LoadPendingValues();
             harmony = new Harmony(Features.HarmonyId);

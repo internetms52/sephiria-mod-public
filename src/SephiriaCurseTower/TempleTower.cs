@@ -176,6 +176,7 @@ namespace SephiriaCurseTower
             BindCurseLuckConfig(config);
             BindClearRewardConfig(config);
             BindFruitStandConfig(config);
+            BindTowerMusicConfig(config);
             BindCampExitBarrierConfig(config);
             bossFloorOverride = config.Bind("TempleTower", "BossFloorOverride", "",
                 "測試用：填樓層名稱就固定用那張王房（例如 LibraryBoss），空白 = 照 BossFloorOrder。");
@@ -566,6 +567,7 @@ namespace SephiriaCurseTower
             }
             PlaceCampShops(__instance);
             PlaceFruitStand(__instance);
+            PlaceMusicBooks(__instance);
             PlaceCampExitBarrier(__instance);
             PlaceGoldBoxes(__instance);
             try

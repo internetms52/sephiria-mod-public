@@ -13,7 +13,7 @@ Mods for [Sephiria](https://store.steampowered.com/app/2436940/). See each mod's
 
 A new route alongside the normal stages: the Curse Tower. Take quests from a board in the tower camp, accept curses on purpose for better rewards, and climb the tower one floor after another.
 
-- 版本 / Version：0.1.0
+- 版本 / Version：0.2.0
 - [詳細說明 / Details](release-docs/curse-tower/README.md)
 - [Steam 創意工坊 / Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3844132224)
 

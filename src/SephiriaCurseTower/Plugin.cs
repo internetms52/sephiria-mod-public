@@ -11,7 +11,7 @@ namespace SephiriaCurseTower
     {
         public const string PluginGuid = Features.HarmonyId;
         public const string PluginName = "Sephiria Curse Tower";
-        public const string PluginVersion = "0.1.0";
+        public const string PluginVersion = "0.2.0";
         internal const string WeaponBalanceGuid = "sephiria.weaponbalance";
 
         internal static ManualLogSource Log;

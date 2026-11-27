@@ -45,6 +45,15 @@ namespace SephiriaCurseTower
                 NetworkServer.Spawn(stall);
                 track?.Invoke(stall);
             }
+            return SpawnSocialNpc(entity, spot, seed, track);
+        }
+
+        /// <summary>
+        /// 照原版 SpawnTravelers 生出一個 SocialID 的 NPC（伺服器端）：生成、陣營、補滿血、設定身分（對話角色、商店）。
+        /// track 會收到 NPC（和原版自己生的攤位），讓呼叫端登記給樓層。
+        /// </summary>
+        private static GameObject SpawnSocialNpc(SocialIDEntity entity, Vector3 spot, int seed, Action<GameObject> track = null)
+        {
             GameObject obj = UnityEngine.Object.Instantiate(entity.avatarPrefab, spot, Quaternion.identity);
             NetworkServer.Spawn(obj);
             track?.Invoke(obj);
@@ -64,6 +73,8 @@ namespace SephiriaCurseTower
                 ai.SetSocialID(socialID: entity.name, nameSource: entity.aName.key, personality: entity.personality,
                     alignment: entity.alignment, roleName: role != null ? role.name : "",
                     merchant: entity.proceduralMerchantType, startingMoney: entity.startingMoney, startingItems: entity.startingItems);
+                // 原版 SocialAvatarSpawer 也會套用 SocialID 指定的和平行為（例如待在原地），沒套的話是預設的四處亂晃
+                if (entity.overridePeacrfulAIType) ai.peacefulAIType = entity.peacefulAIType;
                 // 女巫帽商人的攤位是自己生的，原版找不到攤位時也會另外生一張，都要算進去
                 if (ai.NetworkMySafe != null) track?.Invoke(ai.NetworkMySafe.gameObject);
             }

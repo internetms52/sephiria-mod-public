@@ -7,7 +7,7 @@ English | [繁體中文](README.zh-TW.md)
 
 A new route alongside the normal stages: the Curse Tower. Take quests from a board in the tower camp, accept curses on purpose for better rewards, and climb the tower one floor after another.
 
-- Version: 0.1.0
+- Version: 0.2.0 ([changelog](CHANGELOG.md))
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3844132224)
 - Multiplayer supported (everyone in the party needs the mod)
 
@@ -32,6 +32,15 @@ Every tower starts at a camp. In the camp you'll find:
 | ![Camp left](images/left-side-of-camp.png) | **Fruit stand**: set up extra "tower fruits" for this run. |
 
 Experience and backpack shops may also appear.
+
+### Book stack: tower music
+
+Below the camp's up-stairs there is a glowing book stack. Press `F` to browse it and pick a book:
+
+- A region's record (Woodlands, Mole Stronghold, Rooted Cave, Library or Wasteland): the tower's normal floors play that region's field music.
+- The temple's record: back to the original temple music.
+
+Boss music doesn't change. Your choice is remembered, so you only need to pick once. In multiplayer, each player picks the music they hear.
 
 ## The quest board
 
@@ -75,7 +84,8 @@ Curses aren't only a penalty:
 ## Rewards
 
 - **Miracle**: your first completed quest of the run leads to a Miracle room (pick 1 of 3). This is the only Miracle in the tower.
-- **Obelisk room**: each board hides one bonus Obelisk room behind a random quest.
+- **Obelisk room**: each board hides one bonus Obelisk room behind a random quest. Half the time, the room holds an **iron maiden** instead, with Manok the vampire bat beside it: give blood (33% of your max HP) for an artifact.
+- **Inventory Slot**: quests can also reward an Inventory Slot (+2 slots).
 
 ![The Miracle room](images/miracle.png)
 

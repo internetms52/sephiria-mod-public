@@ -234,14 +234,19 @@ namespace SephiriaCurseTower
             {
                 if (floor == null) return;
                 Vector3 origin = floor.transform.position;
-                var skip = new HashSet<string> { "Transform", "SpriteRenderer", "SortingGroup", "TilemapRenderer", "Tilemap", "RectTransform" };
+                var skip = new HashSet<string> { "Transform", "SortingGroup", "TilemapRenderer", "Tilemap", "RectTransform" };
                 int count = 0;
                 foreach (Transform t in floor.GetComponentsInChildren<Transform>(true).OrderBy(t => (t.position - center).sqrMagnitude))
                 {
                     if (((Vector2)(t.position - center)).magnitude > radius) break;
                     var comps = t.GetComponents<Component>()
                         .Where(c => c != null && !skip.Contains(c.GetType().Name))
-                        .Select(c => c is Collider2D col ? $"{c.GetType().Name}{(col.isTrigger ? "(trigger)" : "")}{(col.enabled ? "" : "(off)")}"
+                        // 純裝飾通常只有 SpriteRenderer：列出圖片名稱和世界尺寸（寬x高），方便挑物件、比大小
+                        .Select(c => c is SpriteRenderer sr ? (sr.sprite != null
+                                       ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "Sprite({0}, {1:0.##}x{2:0.##}{3})",
+                                           sr.sprite.name, sr.bounds.size.x, sr.bounds.size.y, sr.enabled ? "" : ", off")
+                                       : "Sprite(none)")
+                                   : c is Collider2D col ? $"{c.GetType().Name}{(col.isTrigger ? "(trigger)" : "")}{(col.enabled ? "" : "(off)")}"
                                    : c is LoreActivateTrigger lore && lore.lore != null ? $"LoreActivateTrigger(lore {lore.lore.name}, key {lore.lore.key}, title \"{lore.lore.journalTitle}\", dialogGroup {lore.lore.dialogPropGroupName})"
                                    : c is SequentialDialogProp ? "SequentialDialogProp" : c.GetType().Name)
                         .ToList();
