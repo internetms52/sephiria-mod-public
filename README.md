@@ -17,14 +17,6 @@ A new route alongside the normal stages: the Curse Tower. Take quests from a boa
 - [詳細說明 / Details](release-docs/curse-tower/README.md)
 - [Steam 創意工坊 / Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3844132224)
 
-## Weapon Balance（武器平衡）
-
-調整 Sephiria 部分弱勢武器、道具與連擊平衡的 BepInEx mod。
-
-A BepInEx mod that rebalances some underpowered weapons, items and combos in Sephiria.
-
-- [詳細說明 / Details](release-docs/weapon-balance/README.md)
-
 ## 建置 / Build
 
 需要 .NET SDK。遊戲本體的 dll 從遊戲資料夾引用，不包含在本 repo 中。
