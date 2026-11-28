@@ -81,7 +81,7 @@ Curses aren't only a penalty:
 - On a curse quest's floor, artifact rarity gets extra luck, and clear rewards are more likely.
 - Monsters drop more money the higher your Root's Retreat level (+10% per level).
 
-**Heavy Heart is never drawn as a curse.** It only takes effect at the start of a run, so adding it partway through does nothing. If you want to play with it, turn it on yourself in Root's Retreat before you set out.
+**Heavy Heart is never drawn as a curse.** If you want to play with it, turn it on yourself in Root's Retreat before you set out.
 
 ## Rewards
 
