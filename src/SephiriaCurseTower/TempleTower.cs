@@ -178,6 +178,7 @@ namespace SephiriaCurseTower
             BindFruitStandConfig(config);
             BindTowerMusicConfig(config);
             BindCampExitBarrierConfig(config);
+            BindBossHealConfig(config);
             bossFloorOverride = config.Bind("TempleTower", "BossFloorOverride", "",
                 "測試用：填樓層名稱就固定用那張王房（例如 LibraryBoss），空白 = 照 BossFloorOrder。");
             preferBossFloor = config.Bind("TempleTower", "PreferBossFloor", "",
@@ -220,6 +221,9 @@ namespace SephiriaCurseTower
                 "一般（沒詛咒的）任務也給第二份獎勵（獎勵房）。false = 一般任務只給一份，第二份只有詛咒任務才有。");
             rewardMerchant = config.Bind("TempleTower", "RewardMerchant", true,
                 "看板獎勵可能出現「商人」：獎勵房裡出現女巫帽商人（賣紅蘑菇、徽章等女巫帽物品）或藥水商人塔茲，二選一。在看板上直接抽（一個看板最多一個），打完戰鬥後接一間獎勵房放商人；抽籤房不會抽到。要 CurseRewardRoom = true。");
+            obeliskCurseSlips = config.Bind("TempleTower", "ObeliskCurseSlips", 1,
+                "塔裡的方尖石碑多放幾支詛咒籤（原版是 10 支屬性籤 + 1 支「沒事」，平均抽）。" +
+                "抽到詛咒就從 10 支屬性籤重抽一支，數值照原本抽但變成扣的（例如防禦 -7）。1 支 ≈ 8.3% 扣屬性。0 = 原版（不扣）。野外的石碑不受影響。");
             boardSapphire = config.Bind("TempleTower", "BoardSapphire", false,
                 "看板獎勵可能出現藍寶石箱（+3 藍寶石，局外貨幣，不是奇蹟），一局最多一次。false = 看板上不會出現。");
             firstMiracleRoom = config.Bind("TempleTower", "FirstMiracleRoom", true,
@@ -254,6 +258,7 @@ namespace SephiriaCurseTower
         private static ConfigEntry<bool> curseSecondReward;
         private static ConfigEntry<bool> curseLotteryRoom;
         private static ConfigEntry<bool> rewardMerchant;
+        private static ConfigEntry<int> obeliskCurseSlips;
         private static ConfigEntry<int> enemyMoneyPercent;
         private static ConfigEntry<int> enemyMoneyPercentPerShard;
         private static ConfigEntry<string> expShopPosition;
@@ -563,6 +568,7 @@ namespace SephiriaCurseTower
                 DumpMerchants();
                 DumpRewardPrefabs();
                 DumpRoomDoors();
+                DumpItemCategoryTable();
                 LogHardModeShards("first floor");
             }
             PlaceCampShops(__instance);

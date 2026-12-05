@@ -7,7 +7,7 @@ English | [繁體中文](README.zh-TW.md)
 
 A new route alongside the normal stages: the Curse Tower. Take quests from a board in the tower camp, accept curses on purpose for better rewards, and climb the tower one floor after another.
 
-- Version: 0.2.0 ([changelog](CHANGELOG.md))
+- Version: 0.3.0 ([changelog](CHANGELOG.md))
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3844132224)
 - Multiplayer supported (everyone in the party needs the mod)
 
@@ -88,12 +88,15 @@ Curses aren't only a penalty:
 - **Miracle**: your first completed quest of the run leads to a Miracle room (pick 1 of 3). This is the only Miracle in the tower.
 - **Obelisk room**: each board hides one bonus Obelisk room behind a random quest. Half the time, the room holds an **iron maiden** instead, with Manok the vampire bat beside it: give blood (33% of your max HP) for an artifact.
 - **Inventory Slot**: quests can also reward an Inventory Slot (+2 slots).
+- **Heal after bosses**: bosses whose room has no healing leave a heal in the reward area after they die, like the other bosses (not the final boss).
 
 ![The Miracle room](images/miracle.png)
 
 ## Fruit stand
 
 At the camp's fruit stand you can set up extra "tower fruits" for this run, on top of your normal fruit skewer. In multiplayer, each player has their own.
+
+Note: a bond artifact never drops if either of its categories is at −50% (a single negative fruit is enough). This is how the base game works; the game doesn't say so.
 
 ![The fruit stand](images/additional-fruit-skewer.png)
 

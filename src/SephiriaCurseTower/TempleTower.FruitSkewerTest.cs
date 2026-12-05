@@ -192,6 +192,16 @@ namespace SephiriaCurseTower
             }
         }
 
+        // 藍寶石圖示：原版在正向框的水果、和上方分類圖示標出有藍寶石加成的分類。
+        // 高塔水果拿不到藍寶石加成（只在開局發），所以高塔模式不亮。兩個方法都只管顯示。
+        [HarmonyPatch(typeof(UI_FruitSkewerSelectedIcon), nameof(UI_FruitSkewerSelectedIcon.ActivateSapphireBonus))]
+        [HarmonyPrefix]
+        private static bool FruitSelectedIcon_ActivateSapphireBonus_Prefix() => !towerFruitMode;
+
+        [HarmonyPatch(typeof(UI_FruitSkewerCategoryIcon), nameof(UI_FruitSkewerCategoryIcon.ActivateSapphireBonus))]
+        [HarmonyPrefix]
+        private static bool FruitCategoryIcon_ActivateSapphireBonus_Prefix() => !towerFruitMode;
+
         /// <summary>照原版 UpdateEffectInfo / UI_FruitSkewerListTooltip 的算法顯示一個分類的總效果。</summary>
         private static string EffectText(int net)
         {

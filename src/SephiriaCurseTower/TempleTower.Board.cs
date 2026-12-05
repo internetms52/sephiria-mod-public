@@ -195,12 +195,14 @@ namespace SephiriaCurseTower
                 if (cursed)
                 {
                     string name = ShardName(curseKey);
+                    string lv = ShardLevelText(curseKey, curseLevel);
+                    // 標題放不下級數（會換行），級數只寫在說明
                     element.eventNameText.text = Text($"<color=#ff6060>【詛咒】{name} +{cursePoints}</color>",
                         $"<color=#ff6060>【诅咒】{name} +{cursePoints}</color>", $"<color=#ff6060>[Curse] {name} +{cursePoints}</color>");
                     element.eventDescriptionText.text = Text(
-                        $"接受後，這一局根之退「{name}」立即永久提升 {cursePoints} 級（Lv.{curseLevel}）。",
-                        $"接受后，这一局根之退「{name}」立即永久提升 {cursePoints} 级（Lv.{curseLevel}）。",
-                        $"Accepting it raises \"{name}\" by {cursePoints} (Lv.{curseLevel}) for the rest of this run.");
+                        $"接受後，這一局根之退「{name}」立即永久提升 {cursePoints} 級（{lv}）。",
+                        $"接受后，这一局根之退「{name}」立即永久提升 {cursePoints} 级（{lv}）。",
+                        $"Accepting it raises \"{name}\" by {cursePoints} ({lv}) for the rest of this run.");
                 }
                 else
                 {
@@ -355,8 +357,8 @@ namespace SephiriaCurseTower
                     ? KeywordDatabase.Convert(shard.GetConvertedDescription(curseLevel), useColor: false, useSprite: false)
                     : "";
                 list.Add(new KeywordArray.Element(
-                    Text($"詛咒：{name} +{cursePoints}（Lv.{curseLevel}）", $"诅咒：{name} +{cursePoints}（Lv.{curseLevel}）",
-                        $"Curse: {name} +{cursePoints} (Lv.{curseLevel})"),
+                    Text($"詛咒：{name} +{cursePoints}（{ShardLevelText(curseKey, curseLevel)}）", $"诅咒：{name} +{cursePoints}（{ShardLevelText(curseKey, curseLevel)}）",
+                        $"Curse: {name} +{cursePoints} ({ShardLevelText(curseKey, curseLevel)})"),
                     description + Text("\n接受任務時立即生效，這一局永久有效。", "\n接受任务时立即生效，这一局永久有效。", "\nTakes effect on accepting, for the rest of this run."),
                     threat != null ? threat.keywordImage : null));
             }

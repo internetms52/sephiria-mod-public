@@ -111,14 +111,33 @@ namespace SephiriaCurseTower
                     Plugin.Log.LogWarning($"[TempleTower] reward room: no prefab for {label}");
                     return;
                 }
-                ctx.Spawn(prefab, ctx.Spot, new System.Random(ctx.Data.seed ^ 0x5EED));
+                GameObject obj = ctx.Spawn(prefab, ctx.Spot, new System.Random(ctx.Data.seed ^ 0x5EED));
+                OnSpawned(obj);
                 Plugin.Log.LogInfo($"[TempleTower] reward room {ctx.Data.guid}: {label} placed at local {ctx.Spot - ctx.Floor.transform.position}");
             }
+
+            /// <summary>生成之後（網路物件在客戶端是 null）。</summary>
+            protected virtual void OnSpawned(GameObject obj) { }
         }
 
         private sealed class ObeliskRewardContent : PrefabRewardContent
         {
+            private GameObject spawned;
+
             public ObeliskRewardContent() : base(ObeliskReward, "Obelisk") { }
+
+            // 登記成塔裡的石碑：讀碑時多放詛咒籤（TempleTower.ObeliskCurse.cs）
+            protected override void OnSpawned(GameObject obj)
+            {
+                spawned = obj;
+                RegisterTowerObelisk(obj);
+            }
+
+            public override void Destroy(RewardRoomContext ctx)
+            {
+                UnregisterTowerObelisk(spawned);
+                spawned = null;
+            }
         }
 
         /// <summary>

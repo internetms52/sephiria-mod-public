@@ -8,6 +8,7 @@ using Mirror;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using SephiriaCurseTower.Board;
 
 namespace SephiriaCurseTower
 {
@@ -126,28 +127,6 @@ namespace SephiriaCurseTower
         private const string AppliedFloorsKey = "TempleTower_CurseFloorsApplied";
         private const int BoardSize = 6;
 
-        private class CurseOffer
-        {
-            public string key;
-            public int points;
-            public int targetLevel;
-        }
-
-        private class CursePlan
-        {
-            public List<CurseOffer> offers = new List<CurseOffer>();
-            public int normalCount = MaxClears;
-        }
-
-        /// <summary>一種還沒滿的詛咒：還剩幾層（left）、這次拆成幾份（pieces）。</summary>
-        private class CursePile
-        {
-            public HardModeShardEntity shard;
-            public int current;
-            public int left;
-            public int pieces = 1;
-        }
-
         private static bool IsUsableCurseShard(HardModeShardEntity s)
         {
             try
@@ -168,60 +147,34 @@ namespace SephiriaCurseTower
         }
 
         /// <summary>
-        /// 算這一座塔的看板：
-        ///   把剩下的詛咒層數拆成任務，分給剩下的看板（B 塊，不含直接接上的深淵 Q），這塊看板抽出最多 4 種不同的詛咒，
-        ///   其餘補一般任務到 6 個。每建一塊看板都用「還沒拿到的部分」重算，所以跳過的詛咒會自動回到分配裡。
-        ///   份數 = 3B − 2：每塊最多完成 3 個任務，接滿時最後一塊還剩 1 份；接得少時份數跟著縮，低層自動併成高層。
-        ///   份數不少於詛咒種類數，也不超過「每種 min(剩餘層數, B)」的總和（同一塊看板不放重複的詛咒）。
-        ///   份數優先加給平均每份最大的詛咒，所以每份盡量小；看板優先放份數最多的詛咒，種類才留得到後面。
+        /// 算這一座塔的看板（規則在 Board/CursePlanner.cs，這裡只接遊戲資料和 log）：
+        /// 碎片清單、現在的等級從遊戲讀，剩幾塊看板不含直接接上的深淵 Q。
         /// </summary>
         private static CursePlan PlanCurses()
         {
-            var plan = new CursePlan();
             LogHardModeShards("building tower");
             LogChapterBossFloors();
             DungeonManager dungeon = DungeonManager.Instance;
             if (dungeon == null || !HardModeShardsAllowed(dungeon) || SaveManager.CurrentRun == null)
             {
-                return plan;
+                return new CursePlan { normalCount = MaxClears };
             }
 
-            // 先洗牌：下面的排序是穩定的，同分時就是隨機
-            List<CursePile> open = Shuffled(HardModeDatebase.GetAll().Where(IsUsableCurseShard)
-                .Select(s => new CursePile
-                {
-                    shard = s,
-                    current = CurrentShardLevel(dungeon, s.shardKey),
-                    left = s.shardMaxLevel - CurrentShardLevel(dungeon, s.shardKey),
-                })
-                .Where(x => x.left > 0));
-            if (open.Count == 0)
+            IEnumerable<OpenCurse> curses = HardModeDatebase.GetAll().Where(IsUsableCurseShard)
+                .Select(s => new OpenCurse(s.shardKey, CurrentShardLevel(dungeon, s.shardKey), s.shardMaxLevel));
+            int boardsLeft = BoardRoundsLeft(SaveManager.CurrentRun.GetInt(BossCountSaveKey, 0));
+            CursePlan plan = CursePlanner.Plan(curses, boardsLeft, BoardSize, MaxClears, CurseEventCount, UnityRandomIndex);
+
+            if (plan.openShards == 0)
             {
-                plan.normalCount = BoardSize;
                 Plugin.Log.LogInfo($"[TempleTower] curse plan: no shard left, {BoardSize} normal events");
-                return plan;
             }
-
-            int boardsLeft = Math.Max(1, BoardRoundsLeft(SaveManager.CurrentRun.GetInt(BossCountSaveKey, 0)));
-            int mostPieces = open.Sum(x => Math.Min(x.left, boardsLeft));
-            int targetPieces = Math.Min(mostPieces, Math.Max(open.Count, MaxClears * boardsLeft - (MaxClears - 1)));
-            for (int total = open.Count; total < targetPieces; total++)
+            else
             {
-                open.Where(x => x.pieces < Math.Min(x.left, boardsLeft))
-                    .OrderByDescending(x => x.left / (float)x.pieces)
-                    .First().pieces++;
+                Plugin.Log.LogInfo($"[TempleTower] curse plan: boards left {plan.boardsLeft}, shards {plan.openShards}, points {plan.pointsLeft}, " +
+                                   $"pieces {plan.pieces} -> {plan.normalCount} normal + {plan.offers.Count} curse(s): " +
+                                   string.Join(", ", plan.offers.Select(o => $"{o.key}+{o.points}(->Lv{o.targetLevel})")));
             }
-
-            foreach (CursePile pile in open.OrderByDescending(x => x.pieces).Take(CurseEventCount))
-            {
-                // 從這種詛咒的幾份裡抽一份：份與份的層數最多差 1
-                int points = pile.left / pile.pieces + (UnityEngine.Random.Range(0, pile.pieces) < pile.left % pile.pieces ? 1 : 0);
-                plan.offers.Add(new CurseOffer { key = pile.shard.shardKey, points = points, targetLevel = pile.current + points });
-            }
-            plan.normalCount = BoardSize - plan.offers.Count;
-            Plugin.Log.LogInfo($"[TempleTower] curse plan: boards left {boardsLeft}, shards {open.Count}, points {open.Sum(x => x.left)}, " +
-                               $"pieces {targetPieces} -> {plan.normalCount} normal + {plan.offers.Count} curse(s): " +
-                               string.Join(", ", plan.offers.Select(o => $"{o.key}+{o.points}(->Lv{o.targetLevel})")));
             return plan;
         }
 
@@ -405,9 +358,9 @@ namespace SephiriaCurseTower
             HardModeShardEntity shard = HardModeDatebase.Find(key);
             string name = ShardName(key);
             string description = shard != null ? shard.GetConvertedDescription(level) : "";
-            string text = Text($"<color=#ff6060>{name} +{points}（Lv.{level}）</color>\n{description}",
-                $"<color=#ff6060>{name} +{points}（Lv.{level}）</color>\n{description}",
-                $"<color=#ff6060>{name} +{points} (Lv.{level})</color>\n{description}");
+            string text = Text($"<color=#ff6060>{name} +{points}（{ShardLevelText(key, level)}）</color>\n{description}",
+                $"<color=#ff6060>{name} +{points}（{ShardLevelText(key, level)}）</color>\n{description}",
+                $"<color=#ff6060>{name} +{points} ({ShardLevelText(key, level)})</color>\n{description}");
             try
             {
                 UI_HardBattleWarningHUD hud = UIManager.Instance.GetElement<UI_HardBattleWarningHUD>();
@@ -426,6 +379,13 @@ namespace SephiriaCurseTower
         {
             HardModeShardEntity shard = HardModeDatebase.Find(key);
             return shard != null ? KeywordDatabase.Convert(shard.aName.ToString(), useColor: false, useSprite: false) : key;
+        }
+
+        /// <summary>看板上的級數：「Lv.接受後/上限」，找不到根之退時只寫 Lv.接受後。</summary>
+        internal static string ShardLevelText(string key, int level)
+        {
+            HardModeShardEntity shard = HardModeDatebase.Find(key);
+            return shard != null ? $"Lv.{level}/{shard.shardMaxLevel}" : $"Lv.{level}";
         }
     }
 }

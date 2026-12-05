@@ -530,14 +530,26 @@ namespace SephiriaCurseTower
         }
 
         // 深淵 Q 房打完的傳點：原版通往 DeepCaveDark_QTemple，從塔過來的這一局改成回塔（這個方法只在房主端執行）
+        // 已經從這張 Q 房回塔了：之後的請求一律擋掉。多人時每個人按傳點都會送一次請求，
+        // 第一個回塔後回塔資料已清掉，第二個會掉回原版、把全隊帶去 DeepCaveDark_QTemple（正式劇情的神殿）
+        private static string abyssReturnedFloor;
+
         [HarmonyPatch(typeof(GoToNextPlaceTogether), "UserCode_CmdMoveRequest__PlayerAvatar")]
         [HarmonyPrefix]
         private static bool GoToNextPlaceTogether_MoveRequest_Prefix(GoToNextPlaceTogether __instance)
         {
             try
             {
-                if (string.IsNullOrEmpty(SaveManager.CurrentRun?.GetString(AbyssReturnKey, "")) ||
-                    !TryGetFloorData(FindFloorOf(__instance), out FloorData floor) || floor.name != AbyssBossFloor)
+                if (!TryGetFloorData(FindFloorOf(__instance), out FloorData floor) || floor.name != AbyssBossFloor)
+                {
+                    return true;
+                }
+                if (floor.guid == abyssReturnedFloor)
+                {
+                    Plugin.Log.LogInfo($"[TempleTower] abyss portal: already returned to the tower, extra request ignored");
+                    return false;
+                }
+                if (string.IsNullOrEmpty(SaveManager.CurrentRun?.GetString(AbyssReturnKey, "")))
                 {
                     return true;
                 }
@@ -547,7 +559,9 @@ namespace SephiriaCurseTower
                 {
                     return true;
                 }
-                return !TryReturnFromAbyss(DungeonManager.Instance);
+                if (!TryReturnFromAbyss(DungeonManager.Instance)) return true;
+                abyssReturnedFloor = floor.guid;
+                return false;
             }
             catch (Exception e)
             {

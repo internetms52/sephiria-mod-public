@@ -34,6 +34,7 @@
 - 每建一塊看板，都把還沒拿到的根之退層數重新拆成任務、平均分給剩下的看板（份數 = 3 × 剩餘看板數 − 2），所以跳過的詛咒會回到後面，接滿時最後一塊也還有詛咒。層數多到接不完時會併成高層的任務。
 - 一般任務只給一份獎勵；詛咒任務給一份獎勵，再接一間**抽籤房**（進去才決定的隨機獎勵）。
 - 跟原版一樣，沒有玩家能用石板時，看板和抽籤房不會出現石板、附魔獎勵（同骰子、鐵砧：用不了就不出現）。
+- **看板獎勵整局共用一副牌**：進塔時照「看板數 × 6」張，平均分給這局能出現的獎勵種類。每塊看板抽牌時，上一塊沒出現的種類優先，其次剩最多的，同一塊看板不重複。有玩家武器還能強化時，每塊看板保留一格鐵砧，抽完後從這塊抽到的種類裡蓋掉一張剩最多的牌。所以任何一種獎勵最多只連續缺一塊看板。抽籤房不受影響，照舊隨機。
 - **詛咒任務的幸運**：在詛咒任務那一關（含後面的獎勵房、抽籤房）打開的神器面板，擲稀有度時幸運 + 這個詛咒的根之退點數 × 4。離開那一關就沒有，不累加；只影響神器面板的稀有度。
 - 每個看板隨機一個任務，打完後多接一間放**方尖石碑**的房間（原版隨機房間的石碑：讀了隨機給一個永久屬性，或什麼都沒發生）。看板上不顯示是哪一個。
 - **商人**是看板上的一種獎勵（一個看板最多一個），打完戰鬥後接一間房間放女巫帽商人或藥水商人塔茲。
@@ -97,6 +98,8 @@
 | `NormalSecondReward` | `false` | 一般任務多給第二份獎勵 |
 | `RewardMerchant` | `true` | 看板可能出現商人 |
 | `BoardSapphire` | `false` | 看板可能出現藍寶石箱（+3 藍寶石） |
+| `ObeliskCurseSlips` | `1` | 塔裡方尖石碑多放幾支詛咒籤（抽到 = 隨機一項屬性下降，數值同上升）；0 = 照原版 |
+| `BossHPRestoreProp` | `HPDispenser` | 王房沒有補血時，打倒王後在獎勵區生的補血物件（PropDatabase ID）；空白 = 不加 |
 | `FirstMiracleRoom` | `true` | 第一個完成的任務後進奇蹟房 |
 | `NoSalvageFirstTower` | `true` | 第一座塔的清場獎勵不出分解站 |
 | `ClearRewardCurseReroll` | `true` | 詛咒任務的清場獎勵依層數重擲 |
@@ -152,6 +155,10 @@ dotnet build -c Release
 | `TempleTower.Board.cs` | 看板畫面 |
 | `TempleTower.Curses.cs` | 詛咒（根之退）的分配與套用、詛咒提示 |
 | `TempleTower.Rooms.cs` | 任務樓層、獎勵房、抽籤房 |
+| `TempleTower.RewardDeck.cs` | 看板獎勵牌堆的存檔、log、遊戲條件（規則在 `Board/RewardDeck.cs`） |
+| `Board/RewardDeck.cs` | 看板獎勵牌堆的規則（純邏輯，不碰存檔、log、Unity） |
+| `Board/CursePlanner.cs` | 詛咒任務的分配規則（純邏輯；遊戲資料由 `TempleTower.Curses.cs` 的 `PlanCurses` 讀好傳進來） |
+| `Board/BoardRandom.cs` | `Board/` 共用的亂數介面（遊戲裡用 Unity 的亂數，測試用固定種子）和洗牌 |
 | `TempleTower.PrefabCatalog.cs` | 取得 prefab 和遊戲資料的統一入口（不快取） |
 | `TempleTower.RewardRooms.cs` | 獎勵房內容的介面、生成和釋放 |
 | `TempleTower.Rewards.cs` | 獎勵生成、清場獎勵 |

@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- 共用的功能程式碼（上一層），BepInEx 進入點除外 -->
     <Compile Include="..\*.cs" Exclude="..\Plugin.cs" />
+    <!-- 子資料夾的功能程式碼（一個資料夾一個 namespace，例如 Board/ = SephiriaCurseTower.Board） -->
+    <Compile Include="..\Board\*.cs" />
     <Compile Include="..\..\Shared\WorkshopShims.cs" Link="WorkshopShims.cs" />
     <None Include="metadata.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="thumbnail.png" CopyToOutputDirectory="PreserveNewest" />

@@ -8,6 +8,7 @@ using Mirror;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using SephiriaCurseTower.Board;
 
 namespace SephiriaCurseTower
 {
@@ -68,9 +69,9 @@ namespace SephiriaCurseTower
                 if (second != null) chains[first.guid] = second.guid;
             }
 
-            // 整個看板共用一副獎勵牌：先發每個事件的主要獎勵（看板上顯示的那個），再發詛咒的第二份。
-            // 牌發完才重洗，所以獎勵種類盡量每一種都出現、不重複（不管落在一般還是詛咒事件）。
-            // 樹根（會給奇蹟）一局只能拿一次：拿過就不再放進看板；一個看板也最多一格
+            // 主要獎勵（看板上顯示的那個）從整局共用的牌堆發（見 TempleTower.RewardDeck.cs）。
+            // 第二份（NormalSecondReward / CurseSecondReward，預設都關）照舊用這塊看板自己的一副牌，不動整局的牌堆。
+            // 藍寶石箱一局只能拿一次：拿過就不再放進看板；一個看板也最多一格
             bool sapphireAvailable = boardSapphire.Value && (SaveManager.CurrentRun == null || SaveManager.CurrentRun.GetInt(SapphireTakenKey, 0) == 0);
             bool sapphireDealt = false;
             // 骰子：跟原版一樣，要有玩家能重擲（刻過重擲的命運刻印）才會出現
@@ -83,8 +84,9 @@ namespace SephiriaCurseTower
             bool useRewardRoom = rewardRoom.Value && PrefabCatalog.Floor(RewardRoomFloor, out _) != null;
             // 方尖石碑：每個看板隨機一個任務，後面多接一間獎勵房放石碑（看板上不顯示，白送）
             int obeliskIndex = useRewardRoom ? UnityEngine.Random.Range(0, eventTotal) : -1;
-            // 商人（塔茲）：只能當第二份（在獎勵房生成），一個看板最多一個
-            bool merchantDealt = !useRewardRoom || !rewardMerchant.Value;
+            // 商人：打完戰鬥後接一間獎勵房放商人，所以要開著獎勵房；一個看板最多一個
+            bool merchantAvailable = useRewardRoom && rewardMerchant.Value;
+            bool merchantDealt = !merchantAvailable;
             var deck = new List<EFloorMainEventType>();
             void Refill() => deck.AddRange(Shuffled(RewardPool.Where(r =>
                 (r != EFloorMainEventType.Sapphire || (sapphireAvailable && !sapphireDealt)) &&
@@ -104,12 +106,16 @@ namespace SephiriaCurseTower
                 deck.RemoveAt(at);
                 return drawn;
             }
-            var primary = new List<EFloorMainEventType>();
-            // 商人可以當看板上的第一份（戰鬥圖原版不會生商人，所以打完接一間獎勵房放商人），一個看板最多一個
-            // 鐵砧跟原版一樣是獨特事件：有玩家還能強化，看板上就保證一格鐵砧（位置隨機），一個看板只有一個
-            bool reserveAnvil = anvilAvailable && eventTotal > 0;
-            for (int i = 0; i < eventTotal - (reserveAnvil ? 1 : 0); i++) primary.Add(Draw(EFloorMainEventType.None, true));
-            if (reserveAnvil) primary.Insert(UnityEngine.Random.Range(0, primary.Count + 1), EFloorMainEventType.Anvil);
+            // 鐵砧跟原版一樣是獨特事件：有玩家還能強化，看板上就保證一格鐵砧（位置隨機），一個看板只有一個。
+            // 藍寶石箱（設定開著、這局還沒拿過）一半機率佔一格。這兩種每佔一格，就從整局牌堆蓋掉一張剩最多的牌
+            var reserved = new List<EFloorMainEventType>();
+            if (anvilAvailable) reserved.Add(EFloorMainEventType.Anvil);
+            if (sapphireAvailable && UnityEngine.Random.value < 0.5f) reserved.Add(EFloorMainEventType.Sapphire);
+            List<EFloorMainEventType> primary = eventTotal > 0
+                ? DealBoardRewards(eventTotal, reserved, tabletAvailable, diceAvailable, merchantAvailable)
+                : new List<EFloorMainEventType>();
+            if (primary.Contains(EFloorMainEventType.Sapphire)) sapphireDealt = true;
+            if (primary.Contains(EFloorMainEventType.Merchant)) merchantDealt = true;
             // 第二份跟同一個任務的第一份不同類型。一般任務（前 normalCount 個）預設沒有第二份（NormalSecondReward），
             // 不抽，避免商人等只當第二份的獎勵被抽走卻沒出現
             bool normalSecond = normalSecondReward.Value;

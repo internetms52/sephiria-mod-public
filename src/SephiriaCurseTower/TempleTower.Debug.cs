@@ -23,6 +23,12 @@ namespace SephiriaCurseTower
                     return;   // 開發用的按鍵（F8 位置、F9～F12 掃描）
                 }
                 var keyboard = UnityEngine.InputSystem.Keyboard.current;
+                if (enabled.Value && keyboard != null && keyboard.f12Key.wasPressedThisFrame && keyboard.ctrlKey.isPressed)
+                {
+                    // Ctrl+F12：分類抽選模擬（F12 本身是掃描，所以 Ctrl 要先判斷）
+                    SimulateCategoryDraw();
+                    return;
+                }
                 if (enabled.Value && keyboard != null && keyboard.f2Key.wasPressedThisFrame)
                 {
                     // 跳到深淵 Q 前面那座塔（深層洞窟）
@@ -74,6 +80,7 @@ namespace SephiriaCurseTower
                     DumpComboEffects();
                     DumpMerchants();
                     DumpRewardPrefabs();
+                    DumpItemCategoryTable();
                     return;
                 }
                 if (enabled.Value && keyboard != null && keyboard.f11Key.wasPressedThisFrame)
@@ -294,6 +301,8 @@ namespace SephiriaCurseTower
                         if (!string.IsNullOrEmpty(spawner.setGameClearTypeMiniscript)) flags.Add("gameClearScript");
                         if (!string.IsNullOrEmpty(spawner.detectSwitchName)) flags.Add($"detect={spawner.detectSwitchName}");
                         flags.Add($"start={spawner.bossBattleStartDetectType}");
+                        if (spawner.spawnHPRestoreProp) flags.Add($"HPRESTORE={spawner.hpRestorePropID}");
+                        if (!spawner.enableReward) flags.Add("NOREWARD");   // 原版關掉獎勵：補血、賽菲莉特、獎勵 prefab 都不生
                         bosses.Add($"{spawner.GetType().Name}:{spawner.name} -> {unit} [{string.Join(", ", flags)}]");
                     }
                     var stairs = new List<string>();
@@ -318,6 +327,7 @@ namespace SephiriaCurseTower
                     LogSwitchProps(prefab, prefab.name);
                 }
                 LogStagesUsingDeepCaveBosses();
+                ScanBossHeals();
                 Plugin.Log.LogInfo("[TempleTower] ===== boss scan end =====");
                 if (notify)
                 {
@@ -328,6 +338,58 @@ namespace SephiriaCurseTower
             {
                 Plugin.Log.LogError($"[TempleTower] boss scan failed: {e}");
             }
+        }
+
+        /// <summary>
+        /// 診斷：王房打完後的補血在哪裡。掃所有王房、以及王房自訂樓梯通往的房（原版「樓下」那間），
+        /// 列出名字含 Heal / Fountain / Regen / Restore 的物件（含 Sound-Heal）、它跟上兩層掛的元件，
+        /// 以及型別名稱含這些字的元件。
+        /// </summary>
+        private static void ScanBossHeals()
+        {
+            var pattern = new System.Text.RegularExpressions.Regex("Heal|Fountain|Regen|Restore|Recover|Spring",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var prefabs = RaceDatabase.floorGeneratorDictionary.Values.Where(p => p != null).ToList();
+            var bossFloors = prefabs.Where(p => p.GetComponent<FloorGenerator>() is FloorGenerator g &&
+                                                (g.floorThreatType == EFloorThreatType.Boss ||
+                                                 (p.name.IndexOf("boss", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                                  p.name.IndexOf("miniboss", StringComparison.OrdinalIgnoreCase) < 0)))
+                                    .OrderBy(p => p.name).ToList();
+            var targets = new List<(GameObject prefab, string from)>();
+            foreach (GameObject boss in bossFloors)
+            {
+                foreach (DungeonStairCustom stair in boss.GetComponentsInChildren<DungeonStairCustom>(true))
+                {
+                    GameObject target = prefabs.FirstOrDefault(p => p.name == stair.floorName);
+                    if (target != null && !bossFloors.Contains(target) && !targets.Any(t => t.prefab == target))
+                    {
+                        targets.Add((target, boss.name));
+                    }
+                }
+            }
+
+            string Components(Transform t) => t == null ? "-" :
+                $"{t.name}[{string.Join(",", t.GetComponents<Component>().Where(c => c != null && !(c is Transform)).Select(c => c.GetType().Name))}]";
+
+            void Scan(GameObject prefab, string label)
+            {
+                var lines = new List<string>();
+                foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!pattern.IsMatch(t.name)) continue;
+                    lines.Add($"obj {Components(t)} <- {Components(t.parent)} <- {Components(t.parent != null ? t.parent.parent : null)}" +
+                              $"{(t.gameObject.activeSelf ? "" : " (inactive)")}");
+                }
+                foreach (MonoBehaviour c in prefab.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (c != null && pattern.IsMatch(c.GetType().Name)) lines.Add($"comp {c.GetType().Name} on {c.name}");
+                }
+                Plugin.Log.LogInfo($"[TempleTower] [HEAL] {label}: " +
+                                   (lines.Count > 0 ? "\n    " + string.Join("\n    ", lines.Distinct()) : "<nothing>"));
+            }
+
+            foreach (GameObject boss in bossFloors) Scan(boss, boss.name);
+            foreach (var (prefab, from) in targets) Scan(prefab, $"{prefab.name} (after {from})");
         }
 
         /// <summary>
@@ -810,6 +872,8 @@ namespace SephiriaCurseTower
             try
             {
                 if (__instance == null || player == null || __instance.stats == null) return;
+                // 塔裡的石碑抽法不同，由 ObeliskCurse 自己記
+                if (enabled.Value && obeliskCurseSlips.Value > 0 && IsTowerObelisk(__instance)) return;
                 int num = new System.Random(__instance.RandomID + player.RandomID).Next(0, __instance.stats.Length + 1);
                 FloorGenerator floor = FindFloorOf(__instance);
                 string result = "nothing happened";
@@ -871,6 +935,85 @@ namespace SephiriaCurseTower
             catch (Exception e)
             {
                 Plugin.Log.LogError($"[Combo] dump failed: {e}");
+            }
+        }
+
+        /// <summary>
+        /// 開發用（F12）：分類 × 稀有度的神器件數，給分類抽選的討論用。
+        /// 只算會進獎勵池的神器（Charm、有 Charm_Basic、非 cannotBeReward）；
+        /// 已解鎖 = 目前玩家的 unlockedCharms 有它。武器專屬、強化版（IsAdvanced）另外標。
+        /// </summary>
+        internal static void DumpItemCategoryTable()
+        {
+            try
+            {
+                PlayerAvatar player = CombatManager.Instance != null ? CombatManager.Instance.CurrentPlayer : null;
+                HashSet<int> unlocked = player != null && player.spawner != null
+                    ? new HashSet<int>(player.spawner.unlockedCharms) : new HashSet<int>();
+                var categories = AccessTools.Field(typeof(ItemDatabase), "itemCategories").GetValue(null) as Dictionary<string, ItemCategoryEntity>;
+                string CatName(string id)
+                {
+                    try { return categories != null && categories.TryGetValue(id, out var c) && c != null ? $"{id}「{c.categoryName}」" : id; }
+                    catch (Exception) { return id; }
+                }
+
+                var rows = new List<(ItemEntity item, Charm_Basic charm, List<string> cats, bool unlocked)>();
+                foreach (int id in ItemDatabase.GetAllItemID() ?? new int[0])
+                {
+                    ItemEntity item = ItemDatabase.FindItemById(id);
+                    if (item == null || item.type != EItemType.Charm || item.cannotBeReward || item.resourcePrefab == null) continue;
+                    Charm_Basic charm = item.resourcePrefab.GetComponent<Charm_Basic>();
+                    if (charm == null) continue;
+                    List<string> cats;
+                    try { cats = charm.GetPossibleCategory(item).Distinct().ToList(); }
+                    catch (Exception) { cats = item.categories.Distinct().ToList(); }
+                    rows.Add((item, charm, cats, unlocked.Contains(item.id)));
+                }
+
+                Plugin.Log.LogInfo($"[CatTable] ===== item category dump begin: {rows.Count} reward charm(s), {rows.Count(r => r.unlocked)} unlocked for current player =====");
+                foreach (var r in rows.OrderBy(r => r.item.rarity).ThenBy(r => r.item.id))
+                {
+                    string name;
+                    try { name = r.item.Name; } catch (Exception) { name = "?"; }
+                    string entityCats = string.Join("+", r.item.categories);
+                    string possible = string.Join("+", r.cats);
+                    Plugin.Log.LogInfo($"[CatTable]   {r.item.id} '{name}' {r.item.rarity} cats={possible}" +
+                                       (possible != entityCats ? $" (entity={entityCats})" : "") +
+                                       (r.item.isDual ? " DUAL" : "") + (r.item.isExtraDamage ? " EXTRA" : "") +
+                                       (r.charm.isWeaponRelatedCharm ? " WEAPON" : "") + (r.charm.IsAdvanced ? " ADV" : "") +
+                                       (r.charm.isUniqueEffect ? " UNIQUE" : "") + (r.unlocked ? "" : " LOCKED"));
+                }
+
+                // 摘要：一般神器（非羈絆、非武器專屬、非強化版），單標籤 / 多標籤分開算，全部 vs 已解鎖
+                EItemRarity[] rarities = { EItemRarity.Common, EItemRarity.Uncommon, EItemRarity.Rare, EItemRarity.Legend };
+                var normal = rows.Where(r => !r.item.isDual && !r.charm.isWeaponRelatedCharm && !r.charm.IsAdvanced).ToList();
+                Plugin.Log.LogInfo("[CatTable] --- normal charms per category (single-tag / multi-tag), all | unlocked; columns C U R L ---");
+                foreach (string cat in normal.SelectMany(r => r.cats).Distinct().OrderBy(c => c, StringComparer.Ordinal))
+                {
+                    string Cells(bool onlyUnlocked) => string.Join(" ", rarities.Select(rar =>
+                    {
+                        var inCat = normal.Where(r => r.item.rarity == rar && r.cats.Contains(cat) && (!onlyUnlocked || r.unlocked)).ToList();
+                        int single = inCat.Count(r => r.cats.Count == 1);
+                        int multi = inCat.Count - single;
+                        return multi > 0 ? $"{single}/{multi}" : $"{single}";
+                    }));
+                    Plugin.Log.LogInfo($"[CatTable]   {CatName(cat)}: all [{Cells(false)}] | unlocked [{Cells(true)}]");
+                }
+                int noCat = normal.Count(r => r.cats.Count == 0);
+                Plugin.Log.LogInfo($"[CatTable]   (no category): {noCat}");
+
+                Plugin.Log.LogInfo("[CatTable] --- dual (bond) charms per category pair, all | unlocked; columns C U R L ---");
+                foreach (var g in rows.Where(r => r.item.isDual).GroupBy(r => string.Join("+", r.item.categories.OrderBy(c => c, StringComparer.Ordinal))).OrderBy(g => g.Key))
+                {
+                    string all = string.Join(" ", rarities.Select(rar => g.Count(r => r.item.rarity == rar)));
+                    string unl = string.Join(" ", rarities.Select(rar => g.Count(r => r.item.rarity == rar && r.unlocked)));
+                    Plugin.Log.LogInfo($"[CatTable]   {g.Key}: all [{all}] | unlocked [{unl}]");
+                }
+                Plugin.Log.LogInfo("[CatTable] ===== item category dump end =====");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"[CatTable] dump failed: {e}");
             }
         }
     }
